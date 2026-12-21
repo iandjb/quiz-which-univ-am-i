@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quiz Which Univ Am I</title>
+  <meta name="description" content="Quiz kecocokan kampus untuk menemukan PTN Indonesia yang paling cocok dengan kepribadianmu.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --navy:#17237a; --yellow:#ffc93c; --coral:#ff6b4a; --mint:#7fe0c0; --paper:#fffdf6; --bg:#dce6ff; --ink:#17237a; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:"Bricolage Grotesque",system-ui,sans-serif; background:var(--navy); color:#fff; }
+    body.quiz { background:var(--bg); color:var(--ink); }
+    body.result { background:var(--yellow); color:var(--ink); }
+    button { font:700 17px "Bricolage Grotesque",system-ui,sans-serif; cursor:pointer; }
+    main { width:min(920px,100%); min-height:100vh; margin:auto; padding:24px 20px; display:flex; flex-direction:column; gap:24px; }
+    header, .row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    header { justify-content:space-between; }
+    .tag { background:var(--yellow); color:var(--ink); border:3px solid var(--ink); outline:2px solid var(--paper); border-radius:12px; padding:5px 14px; font-weight:800; font-size:20px; transform:rotate(-3deg); }
+    #app { display:flex; flex-direction:column; gap:24px; }
+    h1 { max-width:820px; font-size:clamp(42px,8vw,76px); line-height:.98; margin:18px 0; }
+    h2 { font-size:clamp(24px,4.5vw,40px); line-height:1.12; margin:0; }
+    p { font-size:19px; }
+    .card { background:var(--paper); color:var(--ink); border:3px solid var(--ink); border-radius:22px; box-shadow:6px 6px 0 #0004; }
+    .ticket { padding:24px; display:flex; flex-direction:column; gap:16px; }
+    .btn { min-height:52px; padding:12px 24px; color:var(--ink); background:var(--paper); border:3px solid var(--ink); border-radius:16px; box-shadow:5px 5px 0 #0004; }
+    .btn.yellow { background:var(--yellow); }
+    .btn:active { transform:translate(3px,3px); box-shadow:2px 2px 0 #0004; }
+    .btn:focus-visible { outline:4px solid var(--coral); outline-offset:3px; }
+    .options { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:18px; }
+    .options button { text-align:left; min-height:96px; font-size:19px; }
+    .progress { height:14px; border:2px solid var(--ink); border-radius:8px; background:var(--paper); overflow:hidden; }
+    .progress i { display:block; height:100%; background:var(--coral); transition:width .25s ease; }
+    .logos { justify-content:space-between; border-top:5px dashed var(--yellow); padding-top:20px; }
+    .badge { width:76px; height:76px; flex:none; border:3px solid var(--ink); border-radius:50%; background:var(--yellow); display:flex; align-items:center; justify-content:center; text-align:center; font-weight:800; font-size:13px; }
+    .route { justify-content:space-between; }
+    .route > div { min-width:170px; }
+    .meter { display:grid; gap:8px; }
+    .meter-line { display:flex; justify-content:space-between; font-size:15px; }
+    .alternatives { display:grid; gap:10px; }
+    .alternative { display:flex; align-items:center; gap:12px; }
+    footer { font-size:14px; font-weight:700; }
+    @media (max-width:560px) {
+      main { padding:18px 14px; }
+      .options { grid-template-columns:1fr; gap:12px; }
+      .options button { min-height:76px; }
+      .ticket { padding:18px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header><span class="tag">Smansa Bisa</span><b>Quiz Which Univ Am I</b></header>
+    <div id="app"></div>
+    <footer>SMAN 1 Rejang Lebong</footer>
+  </main>
+  <script>
+    const universities = `
+UNIB|Universitas Bengkulu|Bengkulu|0|1|a
+UNSRI|Universitas Sriwijaya|Palembang|1|0|a
+UNJA|Universitas Jambi|Jambi|1|1|a
+UNILA|Universitas Lampung|Bandar Lampung|1|0|a
+ITERA|Institut Teknologi Sumatera|Lampung Selatan|1|1|t
+UNAND|Universitas Andalas|Padang|2|1|a
+UNP|Universitas Negeri Padang|Padang|2|0|p
+ISI PP|ISI Padangpanjang|Padang Panjang|2|1|r
+UNRI|Universitas Riau|Pekanbaru|2|0|a
+USU|Universitas Sumatera Utara|Medan|3|0|a
+UNIMED|Universitas Negeri Medan|Medan|3|0|p
+USK|Universitas Syiah Kuala|Banda Aceh|3|1|a
+UBB|Universitas Bangka Belitung|Bangka|2|1|a
+UMRAH|Universitas Maritim Raja Ali Haji|Tanjungpinang|3|1|a
+UI|Universitas Indonesia|Depok|3|0|a
+UNJ|Universitas Negeri Jakarta|Jakarta|3|0|p
+UPNVJ|UPN Veteran Jakarta|Jakarta|3|0|a
+IPB|IPB University|Bogor|3|0|t
+ITB|Institut Teknologi Bandung|Bandung|3|0|t
+UNPAD|Universitas Padjadjaran|Sumedang|3|0|a
+UPI|Universitas Pendidikan Indonesia|Bandung|3|0|p
+ISBI BDG|ISBI Bandung|Bandung|3|0|r
+UNS|Universitas Sebelas Maret|Surakarta|3|1|a
+ISI SKA|ISI Surakarta|Surakarta|3|1|r
+UGM|Universitas Gadjah Mada|Yogyakarta|3|1|a
+UNY|Universitas Negeri Yogyakarta|Yogyakarta|3|1|p
+ISI YK|ISI Yogyakarta|Bantul|3|1|r
+UNAIR|Universitas Airlangga|Surabaya|3|0|a
+ITS|Institut Teknologi Sepuluh Nopember|Surabaya|3|0|t
+UNESA|Universitas Negeri Surabaya|Surabaya|3|0|p
+UB|Universitas Brawijaya|Malang|3|1|a
+UM|Universitas Negeri Malang|Malang|3|1|p
+UNEJ|Universitas Jember|Jember|3|1|a
+UNUD|Universitas Udayana|Bali|4|0|a
+UNDIKSHA|Universitas Pendidikan Ganesha|Singaraja|4|1|p
+ISI DPS|ISI Denpasar|Denpasar|4|0|r
+UNRAM|Universitas Mataram|Mataram|4|1|a
+UNDANA|Universitas Nusa Cendana|Kupang|4|1|a
+UNTAN|Universitas Tanjungpura|Pontianak|4|0|a
+UPR|Universitas Palangka Raya|Palangka Raya|4|1|a
+ULM|Universitas Lambung Mangkurat|Banjarmasin|4|0|a
+UNMUL|Universitas Mulawarman|Samarinda|4|0|a
+ITK|Institut Teknologi Kalimantan|Balikpapan|4|1|t
+UBT|Universitas Borneo Tarakan|Tarakan|4|1|a
+UNHAS|Universitas Hasanuddin|Makassar|4|0|a
+UNM|Universitas Negeri Makassar|Makassar|4|0|p
+ITH|Institut Teknologi B.J. Habibie|Parepare|4|1|t
+UNTAD|Universitas Tadulako|Palu|4|1|a
+UHO|Universitas Halu Oleo|Kendari|4|1|a
+UNSRAT|Universitas Sam Ratulangi|Manado|4|0|a
+UNIMA|Universitas Negeri Manado|Tondano|4|1|p
+UNG|Universitas Negeri Gorontalo|Gorontalo|4|1|p
+UNKHAIR|Universitas Khairun|Ternate|4|1|a
+UNPATTI|Universitas Pattimura|Ambon|4|1|a
+UNCEN|Universitas Cenderawasih|Jayapura|4|1|a
+UNIPA|Universitas Papua|Manokwari|4|1|a
+UNMUS|Universitas Musamus|Merauke|4|1|a
+ISBI Papua|ISBI Tanah Papua|Jayapura|4|1|r`.trim().split('\n').map(line => {
+      const [a,n,k,d,t,j] = line.split('|');
+      return {a,n,k,d:+d,t:+t,j};
+    });
+
+    const questions = [
+      ['P','Ada alat baru di meja. Kamu…','Langsung coba','Coba sambil lihat petunjuk','Baca petunjuk dulu','Pelajari cara kerjanya sampai paham'],
+      ['R','Setelah lulus SMA, kamu membayangkan…','Bisa sering pulang','Pulang tiap beberapa bulan','Pulang setahun sekali','Merantau sejauh mungkin'],
+      ['K','Suasana belajar favoritmu?','Sunyi dan asri','Santai dan tidak padat','Ramai tapi nyaman','Sibuk di tengah kota besar'],
+      ['S','Pelajaran yang bikin kamu betah?','Matematika atau fisika','Biologi atau kimia','Geografi atau ekonomi','Sejarah atau sosiologi'],
+      ['P','Tugas yang paling seru?','Membuat produk','Praktikum','Presentasi konsep','Menulis kajian'],
+      ['R','Kalau sakit di perantauan…','Aku mau keluarga dekat','Minimal ada saudara','Teman kos cukup','Aku bisa urus sendiri'],
+      ['K','Akhir pekan idealmu?','Ke kebun atau pantai','Ngumpul di rumah teman','Cari kafe baru','Ke mal, konser, dan pameran'],
+      ['S','Berita yang kamu klik duluan?','Teknologi terbaru','Kesehatan dan alam','Bisnis','Hukum dan politik'],
+      ['P','Cara belajarmu?','Praktik berulang','Contoh soal','Diskusi teori','Membaca mendalam'],
+      ['R','Restu dan biaya keluarga mengarah ke…','Kampus sekitar Bengkulu','Masih di Sumatera bagian selatan','Sumatera atau Jawa','Di mana saja'],
+      ['K','Soal macet dan keramaian…','Sebisa mungkin hindari','Kurang suka','Bisa adaptasi','Justru bikin semangat'],
+      ['S','Teman minta tolong. Kamu paling jago…','Membetulkan gawai','Menjelaskan soal IPA','Mengatur uang acara','Menengahi masalah'],
+      ['P','Di kepanitiaan kamu jadi…','Tim lapangan','Tim perlengkapan','Penyusun acara','Perumus konsep'],
+      ['R','Mendengar kata merantau, rasanya…','Berat','Agak ragu','Penasaran','Tidak sabar'],
+      ['K','Kos impianmu dekat dengan…','Sawah atau bukit','Kampus yang tenang','Pusat kuliner','Stasiun dan pusat kota'],
+      ['S','Proyek impianmu?','Membuat robot atau aplikasi','Meneliti obat atau tanaman','Membangun usaha','Memperjuangkan kebijakan'],
+      ['P','Ilmu yang berguna menurutmu yang…','Bisa langsung dipakai','Banyak studi kasus','Memperluas wawasan','Menjawab pertanyaan mendasar'],
+      ['R','Cita-citamu paling ingin berdampak di…','Kampung halaman','Provinsi Bengkulu','Tingkat nasional','Kancah dunia'],
+      ['K','Ritme hidup yang kamu suka?','Pelan dan teratur','Cukup santai','Cukup padat','Serba cepat'],
+      ['S','Kalau bebas memilih ekskul?','Robotik atau sains','PMR atau pencinta alam','Koperasi siswa','Debat atau jurnalistik'],
+      ['A','Seberapa besar keinginanmu kuliah seni (musik, rupa, tari, film)?','Itu impian utamaku','Cukup tertarik','Sekadar hobi','Tidak tertarik']
+    ];
+
+    const app = document.getElementById('app');
+    let index = 0;
+    let answers = [];
+    let orders = [];
+
+    function render(html, bodyClass='') {
+      document.body.className = bodyClass;
+      app.innerHTML = html;
+      window.scrollTo(0,0);
+    }
+
+    function home() {
+      render(`
+        <h1>Masa depanmu turun di kampus yang mana?</h1>
+        <p style="margin:0">21 pertanyaan, 1 tiket menuju PTN yang paling kamu banget.</p>
+        <div><button class="btn yellow" id="start">Ambil tiketmu</button></div>
+        <div class="row logos">
+          ${['UNIB','UNSRI','UNAND','UI','ITB','UGM','UNHAS'].map(code => `<span class="badge" title="${code}">${code}</span>`).join('')}
+        </div>`);
+      document.getElementById('start').onclick = start;
+    }
+
+    function start() {
+      index = 0;
+      answers = [];
+      orders = questions.map(() => [0,1,2,3].sort(() => Math.random()-.5));
+      ask();
+    }
+
+    function ask() {
+      const q = questions[index];
+      render(`
+        <div class="card ticket">
+          <b>Pertanyaan ${index+1} dari ${questions.length}</b>
+          <div class="progress"><i style="width:${index/questions.length*100}%"></i></div>
+          <h2>${q[1]}</h2>
+        </div>
+        <div class="options">
+          ${orders[index].map(option => `<button class="btn" data-option="${option}">${q[option+2]}</button>`).join('')}
+        </div>
+        <div><button class="btn" id="back">Kembali</button></div>`, 'quiz');
+      app.querySelectorAll('[data-option]').forEach(button => button.onclick = () => {
+        answers[index] = Number(button.dataset.option);
+        index++;
+        index < questions.length ? ask() : showResult();
+      });
+      document.getElementById('back').onclick = () => index ? (index--, ask()) : home();
+    }
+
+    function showResult() {
+      const scores = {P:0,R:0,K:0,S:0,A:0};
+      const counts = {};
+      questions.forEach((q,i) => {
+        scores[q[0]] += [1,.67,.33,0][answers[i]];
+        counts[q[0]] = (counts[q[0]] || 0)+1;
+      });
+      Object.keys(scores).forEach(key => scores[key] /= counts[key] || 1);
+
+      const ranked = universities.map(u => {
+        const distance = [1,.8,.55,.25,0][u.d];
+        const field = u.j==='t' ? scores.S : u.j==='r' ? scores.A : u.j==='p' ? .45+.35*(1-Math.abs(scores.S-.5)) : .8;
+        const practical = {a:.5,t:.75,p:.65,r:.9}[u.j];
+        let score = .35*(1-Math.abs(scores.R-distance)) + .2*(1-Math.abs(scores.K-u.t)) + .3*field + .15*(1-Math.abs(scores.P-practical));
+        if (u.j==='r') score += (scores.A-.7)*.5;
+        return {u,score};
+      }).sort((a,b) => b.score-a.score);
+
+      const top = ranked[0].u;
+      const percent = Math.min(98, Math.round(ranked[0].score*100));
+      const type = (scores.R>.5 ? 'Si Penjaga Daerah' : 'Si Petualang') + (scores.S>.5 ? ' Sains' : ' Sosial');
+      const major = top.j==='r' ? 'seni rupa, musik, tari, atau film'
+        : top.j==='p' ? (scores.S>.5 ? 'pendidikan matematika atau IPA' : 'pendidikan bahasa atau IPS')
+        : scores.S>.5 ? (scores.P>.5 ? 'teknik, informatika, atau pertanian' : 'matematika, biologi, atau kimia')
+        : (scores.P>.5 ? 'manajemen, akuntansi, atau komunikasi' : 'hukum, sosiologi, atau sastra');
+
+      const meter = (left,right,value) => `
+        <div class="meter">
+          <div class="meter-line"><span>${value>=.5 ? left : right}</span><b>${Math.round(Math.max(value,1-value)*100)}%</b></div>
+          <div class="progress"><i style="width:${Math.round(Math.max(value,1-value)*100)}%"></i></div>
+        </div>`;
+
+      render(`
+        <h2 style="background:var(--paper);padding:10px 18px;border-radius:14px">Tiketmu sudah terbit!</h2>
+        <div class="card ticket">
+          <div class="row route">
+            <div>Berangkat dari<h2>Curup</h2></div>
+            <div>Tujuan<h2>${top.k}</h2></div>
+          </div>
+          <div class="row" style="border-top:3px dashed var(--ink);padding-top:16px">
+            <span class="badge" style="width:110px;height:110px;font-size:18px">${top.a}</span>
+            <div style="flex:1;min-width:200px"><h2>${top.n}</h2><b>Kecocokan preferensi ${percent}%</b></div>
+          </div>
+          <div>Tipe penumpang: <b>${type}</b>. Coba telusuri jurusan ${major}, lalu cek ketersediaan dan syaratnya di kampus ini.</div>
+          ${meter('Praktik','Teori',scores.P)}
+          ${meter('Dekat rumah','Merantau',scores.R)}
+          ${meter('Kota tenang','Kota besar',scores.K)}
+          ${meter('Saintek','Soshum',scores.S)}
+          <b>Transit alternatif</b>
+          <div class="alternatives">
+            ${ranked.slice(1,4).map(({u}) => `<div class="alternative"><span class="badge" style="width:60px;height:60px">${u.a}</span><span>${u.n}, ${u.k}</span></div>`).join('')}
+          </div>
+          <small>Hasil ini bahan eksplorasi, bukan tes psikologi dan bukan penentu peluang lulus.</small>
+        </div>
+        <div class="row">
+          <button class="btn" id="again">Ulangi quiz</button>
+          <button class="btn" id="share">Salin hasilku</button>
+        </div>`, 'result');
+      document.getElementById('again').onclick = home;
+      document.getElementById('share').onclick = async (event) => {
+        const text = `Aku ${type}! Tiketku menuju ${top.n}. Quiz Which Univ Am I, Smansa Bisa.`;
+        try {
+          await navigator.clipboard.writeText(text);
+          event.currentTarget.textContent = 'Hasil tersalin';
+        } catch {
+          event.currentTarget.textContent = 'Gagal menyalin';
+        }
+      };
+    }
+
+    home();
+  </script>
+</body>
+</html>
